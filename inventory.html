@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockFlow · Input & Scan Pro</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- Chart.js untuk diagram -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- QR Scanner library (instascan) -->
+    <script src="https://rawgit.com/schmich/instascan-builds/master/instascan.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f4fa;
+            color: #1a283a;
+            padding: 24px 32px;
+            min-height: 100vh;
+        }
+
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* top bar */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(145deg, #15334a, #0e2538);
+            width: 56px;
+            height: 56px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 15px 22px -8px #102433;
+        }
+
+        .logo-icon i {
+            font-size: 30px;
+            color: #b6dfff;
+        }
+
+        .logo-text h1 {
+            font-weight: 700;
+            font-size: 30px;
+            letter-spacing: -0.5px;
+            color: #0f283d;
+        }
+
+        .badge-version {
+            background: #d2e2f5;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #113753;
+            margin-left: 16px;
+        }
+
+        .kamera-indicator {
+            background: #142f44;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-size: 15px;
+            font-weight: 500;
+            box-shadow: 0 8px 18px rgba(0,40,70,0.3);
+        }
+
+        .kamera-indicator i {
+            margin-right: 10px;
+            color: #6ec3ff;
+        }
+
+        /* stat grid */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 22px 26px;
+            border-radius: 28px;
+            box-shadow: 0 16px 28px -12px #1a314630;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-left h3 {
+            font-weight: 500;
+            font-size: 15px;
+            color: #4d6f8f;
+            margin-bottom: 8px;
+        }
+
+        .stat-left .value {
+            font-weight: 700;
+            font-size: 38px;
+            color: #0f2a41;
+        }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            background: #e7f0fd;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            color: #1c4468;
+        }
+
+        /* grid utama: kamera + form input (kiri) dan diagram (kanan) */
+        .scan-input-row {
+            display: flex;
+            gap: 28px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+
+        .kamera-panel {
+            flex: 1.4;
+            min-width: 500px;
+            background: white;
+            border-radius: 32px;
+            padding: 24px;
+            box-shadow: 0 22px 38px -14px #1a3146;
+        }
+
+        .panel-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .panel-title h2 {
+            font-size: 22px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-title h2 i {
+            color: #1e5b9e;
+        }
+
+        .cam-badge {
+            background: #13334d;
+            color: white;
+            border-radius: 40px;
+            padding: 8px 24px;
+            font-size: 14px;
+        }
+
+        #preview {
+            width: 100%;
+            height: 260px;
+            object-fit: cover;
+            border-radius: 28px;
+            background: #192f40;
+            border: 2px solid #b7d3f0;
+            margin-bottom: 20px;
+        }
+
+        .scan-result {
+            background: #eaf3ff;
+            border-radius: 24px;
+            padding: 18px;
+            margin: 16px 0 20px;
+        }
+
+        .scan-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+
+        .scan-label {
+            font-weight: 600;
+            color: #144a73;
+        }
+
+        .scan-value {
+            font-weight: 500;
+        }
+
+        /* form input barang */
+        .form-input-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin: 22px 0 8px;
+        }
+
+        .input-field {
+            flex: 1 0 200px;
+            padding: 16px 20px;
+            border: 1px solid #c1d5ec;
+            border-radius: 40px;
+            font-size: 15px;
+            background: white;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+        }
+
+        .input-field:focus {
+            outline: 2px solid #1e5f9e;
+            border-color: transparent;
+        }
+
+        .btn-primary {
+            background: #1b405f;
+            border: none;
+            color: white;
+            padding: 16px 32px;
+            border-radius: 60px;
+            font-weight: 700;
+            font-size: 15px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            box-shadow: 0 12px 24px -10px #143954;
+            transition: 0.15s;
+            border: 1px solid #326a9a;
+        }
+
+        .btn-primary:hover {
+            background: #23547a;
+        }
+
+        .btn-success {
+            background: #0f5530;
+            border: none;
+            color: white;
+            padding: 16px 32px;
+            border-radius: 60px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        /* panel diagram */
+        .chart-panel {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 32px;
+            padding: 24px;
+            box-shadow: 0 22px 38px -14px #1a3146;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .chart-header h2 {
+            font-size: 22px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        canvas#stockChart {
+            max-height: 240px;
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .percentage-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+            margin: 18px 0 5px;
+            font-weight: 600;
+            color: #1c3b58;
+        }
+
+        /* tabel inventory kosong (akan diisi via input) */
+        .table-section {
+            background: white;
+            border-radius: 36px;
+            padding: 28px;
+            margin-top: 30px;
+            box-shadow: 0 18px 30px -12px #142d42;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 26px;
+            flex-wrap: wrap;
+        }
+
+        .table-header h2 {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .clear-btn {
+            background: #ecf3fc;
+            padding: 12px 26px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #224466;
+            cursor: default;
+        }
+
+        .inventory-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+
+        .inventory-table th {
+            text-align: left;
+            padding: 16px 8px;
+            color: #346792;
+            font-weight: 600;
+            border-bottom: 2px solid #cbddf2;
+        }
+
+        .inventory-table td {
+            padding: 16px 8px;
+            border-bottom: 1px solid #dde9f5;
+            font-weight: 500;
+        }
+
+        .harga-pasaran {
+            font-weight: 700;
+            color: #1f6e43;
+        }
+
+        .status-badge {
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .status-aman { background: #d9f0e1; color: #0a5e2e; }
+        .status-sedang { background: #fff2cf; color: #86681d; }
+        .status-kritis { background: #ffe0db; color: #b13f31; }
+
+        .footer-note {
+            margin-top: 40px;
+            text-align: center;
+            color: #557b9f;
+            font-weight: 500;
+        }
+
+        .action-icon {
+            margin: 0 6px;
+            color: #597b9b;
+            cursor: pointer;
+        }
+        .action-icon:hover { color: #173e62; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- top bar -->
+    <div class="top-bar">
+        <div class="logo-area">
+            <div class="logo-icon"><i class="fas fa-cubes"></i></div>
+            <div class="logo-text">
+                <h1>StockFlow ID <span class="badge-version">input·scan·analytics</span></h1>
+            </div>
+        </div>
+        <div class="kamera-indicator" id="cameraStatus">
+            <i class="fas fa-camera"></i> Kamera aktif · siap scan
+        </div>
+    </div>
+
+    <!-- 4 stat cards (otomatis update) -->
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="stat-left"><h3>Total barang</h3><div class="value" id="totalItemsStat">0</div></div>
+            <div class="stat-icon"><i class="fas fa-box"></i></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-left"><h3>Total nilai stok</h3><div class="value" id="totalValueStat">Rp 0</div></div>
+            <div class="stat-icon"><i class="fas fa-coins"></i></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-left"><h3>Rata² harga</h3><div class="value" id="avgPriceStat">Rp 0</div></div>
+            <div class="stat-icon"><i class="fas fa-tag"></i></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-left"><h3>Scan hari ini</h3><div class="value" id="scanCountStat">0</div></div>
+            <div class="stat-icon"><i class="fas fa-qrcode"></i></div>
+        </div>
+    </div>
+
+    <!-- AREA KAMERA + FORM INPUT (KIRI) DAN DIAGRAM (KANAN) -->
+    <div class="scan-input-row">
+        <!-- panel kiri: kamera dan form input -->
+        <div class="kamera-panel">
+            <div class="panel-title">
+                <h2><i class="fas fa-camera-retro"></i> Scan & Input Barang</h2>
+                <span class="cam-badge"><i class="fas fa-eye"></i> live</span>
+            </div>
+
+            <!-- elemen video kamera -->
+            <video id="preview" autoplay muted playsinline></video>
+
+            <!-- hasil scan akan muncul di sini -->
+            <div class="scan-result" id="scanResultBox">
+                <div class="scan-row"><span class="scan-label">Kode scan :</span> <span class="scan-value" id="scannedCode">-</span></div>
+                <div class="scan-row"><span class="scan-label">Nama barang :</span> <span class="scan-value" id="scannedName">-</span></div>
+                <div class="scan-row"><span class="scan-label">Stok :</span> <span class="scan-value" id="scannedStock">-</span></div>
+                <div class="scan-row"><span class="scan-label">Harga :</span> <span class="scan-value" id="scannedPrice">-</span></div>
+            </div>
+
+            <!-- FORM INPUT BARANG BARU / UPDATE -->
+            <div style="margin: 20px 0 10px; font-weight: 600; color: #163b57;"><i class="fas fa-pencil-alt"></i> Input barang baru / ubah lewat form:</div>
+            <div class="form-input-grid">
+                <input type="text" class="input-field" id="inputSku" placeholder="Kode SKU (misal: SKU-001)" value="SKU-001">
+                <input type="text" class="input-field" id="inputNama" placeholder="Nama barang" value="Laptop ASUS">
+                <input type="text" class="input-field" id="inputKategori" placeholder="Kategori" value="Elektronik">
+                <input type="number" class="input-field" id="inputStok" placeholder="Stok" value="50">
+                <input type="number" class="input-field" id="inputHarga" placeholder="Harga pasaran (Rp)" value="7500000">
+            </div>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap; margin: 12px 0 8px;">
+                <button class="btn-primary" id="tambahBarangBtn"><i class="fas fa-plus-circle"></i> Tambah / Update Barang</button>
+                <button class="btn-success" id="isiContohBtn"><i class="fas fa-database"></i> Isi contoh data</button>
+            </div>
+            <p style="font-size:13px; color:#2c638b; margin-top:16px;">
+                <i class="fas fa-info-circle"></i> Arahkan QR/barcode ke kamera. Setelah scan, form bisa diedit lalu tekan tambah.
+            </p>
+        </div>
+
+        <!-- panel kanan: diagram presentase (akan update) -->
+        <div class="chart-panel">
+            <div class="chart-header">
+                <h2><i class="fas fa-chart-pie"></i> Komposisi Stok</h2>
+                <span style="background: #e3efff; padding:6px 16px; border-radius: 40px;">per kategori</span>
+            </div>
+            <canvas id="stockChart"></canvas>
+            <div class="percentage-stats" id="chartPercentages">
+                <span>Belum ada data</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABEL INVENTORY (AWALNYA KOSONG, BISA DIISI) -->
+    <div class="table-section">
+        <div class="table-header">
+            <h2><i class="fas fa-clipboard-list"></i> Daftar Inventory</h2>
+            <span class="clear-btn" id="hapusSemuaBtn" style="cursor:pointer;"><i class="fas fa-trash-alt"></i> Hapus semua</span>
+        </div>
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Kode SKU</th><th>Nama Barang</th><th>Kategori</th><th>Stok</th><th>Harga (Rp)</th><th>Total nilai</th><th>Status</th><th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- akan diisi javascript, awalnya kosong -->
+                <tr><td colspan="8" style="text-align:center; padding:40px; color:#6f8faf;">Belum ada barang. Gunakan form atau scan untuk menambah.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="footer-note">
+        <span>© 2025 StockFlow — Inventory kosong siap diisi, scan camera aktif</span>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // Data inventory (awal kosong)
+        let inventoryData = [];
+
+        // Untuk scan counter
+        let scanCounter = 0;
+
+        // Referensi ke elemen
+        const tbody = document.getElementById('tableBody');
+        const totalItemsSpan = document.getElementById('totalItemsStat');
+        const totalValueSpan = document.getElementById('totalValueStat');
+        const avgPriceSpan = document.getElementById('avgPriceStat');
+        const scanCountSpan = document.getElementById('scanCountStat');
+
+        // Input fields
+        const inputSku = document.getElementById('inputSku');
+        const inputNama = document.getElementById('inputNama');
+        const inputKategori = document.getElementById('inputKategori');
+        const inputStok = document.getElementById('inputStok');
+        const inputHarga = document.getElementById('inputHarga');
+
+        // Hasil scan
+        const scannedCodeSpan = document.getElementById('scannedCode');
+        const scannedNameSpan = document.getElementById('scannedName');
+        const scannedStockSpan = document.getElementById('scannedStock');
+        const scannedPriceSpan = document.getElementById('scannedPrice');
+
+        // Chart instance
+        let chartInstance = null;
+
+        // ------------------- FUNGSI UPDATE UI -------------------
+        function updateTableAndStats() {
+            // Render tabel
+            if (inventoryData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:40px; color:#6f8faf;">Belum ada barang. Gunakan form atau scan untuk menambah.</td></tr>`;
+            } else {
+                let html = '';
+                inventoryData.forEach((item, index) => {
+                    const totalNilai = item.stock * item.price;
+                    let statusClass = 'status-aman';
+                    let statusText = 'Aman';
+                    if (item.stock < 10) { statusClass = 'status-kritis'; statusText = 'Kritis'; }
+                    else if (item.stock < 30) { statusClass = 'status-sedang'; statusText = 'Menipis'; }
+
+                    html += `<tr>
+                        <td><strong>${item.sku}</strong></td>
+                        <td>${item.name}</td>
+                        <td>${item.category}</td>
+                        <td>${item.stock}</td>
+                        <td class="harga-pasaran">Rp ${item.price.toLocaleString('id-ID')}</td>
+                        <td>Rp ${totalNilai.toLocaleString('id-ID')}</td>
+                        <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                        <td>
+                            <i class="fas fa-edit action-icon" data-index="${index}" title="Edit (isi ke form)"></i>
+                            <i class="fas fa-trash action-icon" data-index="${index}" title="Hapus"></i>
+                        </td>
+                    </tr>`;
+                });
+                tbody.innerHTML = html;
+
+                // Tambah event listener ke icon edit/hapus
+                document.querySelectorAll('.fa-edit').forEach(icon => {
+                    icon.addEventListener('click', function(e) {
+                        const idx = this.getAttribute('data-index');
+                        if (idx !== null) editItem(parseInt(idx));
+                    });
+                });
+                document.querySelectorAll('.fa-trash').forEach(icon => {
+                    icon.addEventListener('click', function(e) {
+                        const idx = this.getAttribute('data-index');
+                        if (idx !== null) hapusItem(parseInt(idx));
+                    });
+                });
+            }
+
+            // Update statistik
+            const totalBarang = inventoryData.length;
+            const totalNilaiInventory = inventoryData.reduce((acc, cur) => acc + (cur.stock * cur.price), 0);
+            const avgPrice = totalBarang ? (totalNilaiInventory / totalBarang) : 0;
+
+            totalItemsSpan.innerText = totalBarang;
+            totalValueSpan.innerText = 'Rp ' + (totalNilaiInventory/1e6).toFixed(1) + ' jt';
+            avgPriceSpan.innerText = 'Rp ' + Math.round(avgPrice).toLocaleString('id-ID');
+
+            // Update diagram
+            updateChart();
+
+            // Update scan count di stat
+            scanCountSpan.innerText = scanCounter;
+        }
+
+        // update chart pie
+        function updateChart() {
+            const ctx = document.getElementById('stockChart').getContext('2d');
+            if (!ctx) return;
+
+            // hitung per kategori
+            const catMap = new Map();
+            inventoryData.forEach(item => {
+                const cat = item.category || 'Lainnya';
+                catMap.set(cat, (catMap.get(cat) || 0) + item.stock);
+            });
+
+            const categories = Array.from(catMap.keys());
+            const stockData = Array.from(catMap.values());
+            const totalStock = stockData.reduce((a,b)=>a+b,0);
+
+            // update text persentase
+            const percentDiv = document.getElementById('chartPercentages');
+            if (totalStock === 0) {
+                percentDiv.innerHTML = '<span>Belum ada data stok</span>';
+            } else {
+                let text = '';
+                categories.forEach((cat, i) => {
+                    const p = Math.round((stockData[i]/totalStock)*100);
+                    text += `<span>${cat} ${p}%</span> `;
+                });
+                percentDiv.innerHTML = text;
+            }
+
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: stockData,
+                        backgroundColor: ['#3270a4', '#469d8c', '#b58b4a', '#8e6ab8', '#c84c5c', '#3f8fa3'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    cutout: '65%',
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `${ctx.raw} item` } } }
+                }
+            });
+        }
+
+        // tambah / update barang dari form
+        function tambahBarang() {
+            const sku = inputSku.value.trim();
+            const nama = inputNama.value.trim();
+            const kategori = inputKategori.value.trim();
+            const stok = parseInt(inputStok.value);
+            const harga = parseInt(inputHarga.value);
+
+            if (!sku || !nama || !kategori || isNaN(stok) || isNaN(harga) || stok < 0 || harga < 0) {
+                alert('Isi semua field dengan benar (stok/harga angka positif)');
+                return;
+            }
+
+            // Cek apakah SKU sudah ada
+            const existingIndex = inventoryData.findIndex(item => item.sku.toLowerCase() === sku.toLowerCase());
+            if (existingIndex !== -1) {
+                // update
+                inventoryData[existingIndex] = { 
+                    sku, name: nama, category: kategori, stock: stok, price: harga 
+                };
+                alert(`Barang dengan SKU ${sku} telah diupdate.`);
+            } else {
+                // tambah baru
+                inventoryData.push({ 
+                    sku, name: nama, category: kategori, stock: stok, price: harga 
+                });
+                alert(`Barang ${nama} berhasil ditambahkan.`);
+            }
+
+            // Reset scan preview (optional)
+            // Kosongkan form? tidak, biar bisa tambah lagi
+            updateTableAndStats();
+
+            // setelah tambah, scan result mungkin masih menampilkan data lama, kita sync jika sku sama
+            if (scannedCodeSpan.innerText === sku) {
+                scannedNameSpan.innerText = nama;
+                scannedStockSpan.innerText = stok + ' unit';
+                scannedPriceSpan.innerText = 'Rp ' + harga.toLocaleString('id-ID');
+            }
+        }
+
+        // edit: isi form dengan data item
+        function editItem(index) {
+            const item = inventoryData[index];
+            if (!item) return;
+            inputSku.value = item.sku;
+            inputNama.value = item.name;
+            inputKategori.value = item.category;
+            inputStok.value = item.stock;
+            inputHarga.value = item.price;
+        }
+
+        function hapusItem(index) {
+            if (confirm('Hapus barang ini?')) {
+                inventoryData.splice(index, 1);
+                updateTableAndStats();
+                // Jika SKU yang dihapus sedang ditampilkan di scan result, kosongkan
+                const skuHapus = inventoryData[index]?.sku; // undefined karena sudah dihapus? hati2
+                // better reset jika SKU sama dengan scanned
+                if (scannedCodeSpan.innerText !== '-' && !inventoryData.some(i => i.sku === scannedCodeSpan.innerText)) {
+                    scannedCodeSpan.innerText = '-';
+                    scannedNameSpan.innerText = '-';
+                    scannedStockSpan.innerText = '-';
+                    scannedPriceSpan.innerText = '-';
+                }
+            }
+        }
+
+        // ------------------- QR SCANNER (instascan) -------------------
+        let scanner = null;
+       async function startCamera() {
+    const video = document.getElementById('preview');
+
+    try {
+        // AKSES kamera langsung Web API
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: "environment" // kamera belakang HP
+            },
+            audio: false
+        });
+
+        video.srcObject = stream;
+
+        document.getElementById('cameraStatus').innerHTML =
+            '<i class="fas fa-camera"></i> Kamera aktif';
+
+        // OPTIONAL: tetap aktifkan instascan jika tersedia
+        if (typeof Instascan !== "undefined") {
+
+            scanner = new Instascan.Scanner({
+                video: video,
+                continuous: true
+            });
+
+            scanner.addListener('scan', function(content) {
+
+                scannedCodeSpan.innerText = content;
+
+                const found = inventoryData.find(
+                    item => item.sku.toUpperCase() === content.trim().toUpperCase()
+                );
+
+                if (found) {
+                    scannedNameSpan.innerText = found.name;
+                    scannedStockSpan.innerText = found.stock + ' unit';
+                    scannedPriceSpan.innerText =
+                        'Rp ' + found.price.toLocaleString('id-ID');
+
+                    inputSku.value = found.sku;
+                    inputNama.value = found.name;
+                    inputKategori.value = found.category;
+                    inputStok.value = found.stock;
+                    inputHarga.value = found.price;
+
+                    scanCounter++;
+                    scanCountSpan.innerText = scanCounter;
+                }
+            });
+
+            const cameras = await Instascan.Camera.getCameras();
+            if (cameras.length > 0) {
+                scanner.start(cameras[0]);
+            }
+        }
+
+    } catch (err) {
+        console.error(err);
+        document.getElementById('cameraStatus').innerHTML =
+            '<i class="fas fa-exclamation-triangle"></i> Izin kamera ditolak / tidak tersedia';
+    }
+}
+
+        // ------------------- INIT & EVENT LISTENERS -------------------
+        document.getElementById('tambahBarangBtn').addEventListener('click', tambahBarang);
+
+        // Isi contoh data (agar tidak kosong)
+        document.getElementById('isiContohBtn').addEventListener('click', function() {
+            if (inventoryData.length === 0) {
+                inventoryData.push(
+                    { sku: 'SKU-2045', name: 'SSD NVMe 1TB', category: 'Elektronik', stock: 124, price: 1250000 },
+                    { sku: 'SKU-3091', name: 'Panel Kayu 18mm', category: 'Material', stock: 42, price: 215000 },
+                    { sku: 'SKU-1123', name: 'Bearing Chrome', category: 'Sparepart', stock: 8, price: 85000 }
+                );
+                updateTableAndStats();
+            } else {
+                alert('Data sudah ada, kosongkan dulu jika ingin contoh.');
+            }
+        });
+
+        // Hapus semua
+        document.getElementById('hapusSemuaBtn').addEventListener('click', function() {
+            if (confirm('Hapus semua inventory?')) {
+                inventoryData = [];
+                updateTableAndStats();
+                scannedCodeSpan.innerText = '-';
+                scannedNameSpan.innerText = '-';
+                scannedStockSpan.innerText = '-';
+                scannedPriceSpan.innerText = '-';
+            }
+        });
+
+        // Jalankan update pertama
+        updateTableAndStats();
+
+        // start kamera
+        startCamera();
+
+        // update scan counter (default 0)
+        scanCountSpan.innerText = scanCounter;
+    })();
+</script>
+
+<!-- sedikit gaya tambahan responsif -->
+<style>
+    @media (max-width: 700px) {
+        body { padding: 16px; }
+        .stat-grid { grid-template-columns: 1fr 1fr; }
+        .scan-input-row { flex-direction: column; }
+    }
+</style>
+</body>
+</html>
